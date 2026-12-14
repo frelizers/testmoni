@@ -1,0 +1,262 @@
+name: build
+
+on:
+  workflow_dispatch:
+    inputs:
+      jobs:
+        description: "Task count"
+        default: "120"
+      countries:
+        description: "Region mode (fixed | list | random)"
+        default: "list"
+      countries_list:
+        description: "Comma separated (list mode)"
+        default: "us,gb,ca,au,de,fr,jp,kr,sg,nl,ch,se,no,dk"
+      ad_click:
+        description: "Click ad and open new page with scrolling (yes/off)"
+        default: "off"
+        type: choice
+        options:
+          - "off"
+          - "yes"
+      android:
+        description: "Android jobs count (empty = auto mix)"
+        default: "20"
+      iphone:
+        description: "iPhone jobs count (empty = auto mix)"
+        default: "30"
+      desktop:
+        description: "Desktop jobs count (empty = auto mix)"
+        default: "70"
+      clicks:
+        description: "Clicker jobs count (jobs me random click hoga)"
+        default: "0"
+      bluesky_jobs:
+        description: "Bluesky jobs count (empty = 0)"
+        default: "0"
+      device_brand:
+        description: "Device brand preference (empty = random)"
+        default: ""
+      country:
+        description: "Country code (fixed mode, e.g., us)"
+        default: ""
+      wait_minutes:
+        description: "Session duration minutes (0 = skip)"
+        default: "0"
+      runner:
+        description: "Compute tier"
+        default: "latest"
+        type: choice
+        options:
+          - "latest"
+          - "4"
+          - "8"
+          - "16"
+          - "32"
+      target_url1:
+        description: "Target link 1"
+        default: "https://uplcm.com/4/12490690?utm_source=youtube&utm_medium=video_description"
+      target_url2:
+        description: "Target link 2"
+        default: "https://uplcm.com/4/12490688?utm_source=youtube&utm_medium=video_description"
+      target_url3:
+        description: "Target link 3"
+        default: "https://uplcm.com/4/12490674?utm_source=youtube&utm_medium=video_description"
+      target_url4:
+        description: "Target link 4"
+        default: "https://uplcm.com/4/12490681?utm_source=youtube&utm_medium=video_description"
+      target_url5:
+        description: "Target link 5"
+        default: "https://uplcm.com/4/12490683?utm_source=youtube&utm_medium=video_description"
+      target_url6:
+        description: "Target link 6"
+        default: "https://uplcm.com/4/12490684?utm_source=youtube&utm_medium=video_description"
+      target_url7:
+        description: "Target link 7"
+        default: "https://uplcm.com/4/12490685?utm_source=youtube&utm_medium=video_description"
+      target_url8:
+        description: "Target link 8"
+        default: "https://uplcm.com/4/12490686?utm_source=youtube&utm_medium=video_description"
+      target_url9:
+        description: "Target link 9"
+        default: ""
+      target_url10:
+        description: "Target link 10"
+        default: ""
+
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      jobs: ${{ steps.gen.outputs.jobs }}
+      timeout: ${{ steps.gen.outputs.timeout }}
+    steps:
+      - id: gen
+        shell: python
+        env:
+          N: ${{ github.event.inputs.jobs || '3' }}
+          WAIT: ${{ github.event.inputs.wait_minutes || '30' }}
+          CLICKERS: ${{ github.event.inputs.clicks || '0' }}
+          IP: ${{ github.event.inputs.iphone || '0' }}
+          AN: ${{ github.event.inputs.android || '0' }}
+          DE: ${{ github.event.inputs.desktop || '0' }}
+          BS: ${{ github.event.inputs.bluesky_jobs || '0' }}
+        run: |
+          import json, os, random
+          n = max(1, min(int(os.environ["N"]), 200))
+          c = os.environ["CLICKERS"].strip()
+          if c and c.isdigit() and 1 <= int(c) <= n:
+              clickers = int(c)
+          else:
+              clickers = 0
+          chosen = set(random.sample(range(1, n + 1), clickers)) if clickers > 0 else set()
+          bs = int(os.environ["BS"]) if os.environ["BS"].isdigit() else 0
+          bs_jobs = set(random.sample(range(1, n + 1), min(bs, n))) if bs > 0 else set()
+          ip = int(os.environ["IP"]) if os.environ["IP"].isdigit() else 0
+          an = int(os.environ["AN"]) if os.environ["AN"].isdigit() else 0
+          de_in = os.environ["DE"]
+          de = int(de_in) if de_in.isdigit() else None
+          if ip == 0 and an == 0 and not de:
+              devices = random.choices(["iphone", "android", "desktop"], weights=[45, 25, 30], k=n)
+          else:
+              ip = min(ip, n); an = min(an, n)
+              if de is None:
+                  de = max(0, n - ip - an)
+              devices = (["iphone"] * ip + ["android"] * an + ["desktop"] * de)
+              if len(devices) < n:
+                  devices += ["desktop"] * (n - len(devices))
+              devices = devices[:n]
+          random.shuffle(devices)
+          include = [{"id": i, "clicker": "1" if i in chosen else "0", "device": devices[i - 1],
+                      "bluesky": "1" if i in bs_jobs else "0"}
+                     for i in range(1, n + 1)]
+          timeout = 30 + int(os.environ["WAIT"])
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              f.write(f"jobs={json.dumps(include)}\n")
+              f.write(f"timeout={timeout}\n")
+          print("jobs:", n, "| clickers:", clickers, "| bluesky:", len(bs_jobs))
+
+  build:
+    needs: setup
+    runs-on: windows-${{ github.event.inputs.runner || 'latest' }}
+    timeout-minutes: ${{ fromJson(needs.setup.outputs.timeout) }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJson(needs.setup.outputs.jobs) }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        shell: pwsh
+        run: |
+          pip install playwright requests pillow
+          python -m playwright install chromium firefox webkit
+
+      - name: Install Opera (optional)
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          try {
+            winget install --id Opera.Opera -e --silent --accept-package-agreements --accept-source-agreements --source winget
+          } catch { Write-Host "opera install skipped" }
+
+      - name: Run build (browser opens, automation, browser closes)
+        env:
+          SOURCE_MIX: ${{ matrix.bluesky == '1' && 'bluesky' || 'adsterra' }}
+          TARGET_URL: ${{ github.event.inputs.target_url1 || 'https://uplcm.com/4/12490690?utm_source=youtube&utm_medium=video_description' }}
+          TARGET_URL_2: ${{ github.event.inputs.target_url2 || 'https://uplcm.com/4/12490688?utm_source=youtube&utm_medium=video_description' }}
+          TARGET_URL_3: ${{ github.event.inputs.target_url3 || 'https://uplcm.com/4/12490674?utm_source=youtube&utm_medium=video_description' }}
+          TARGET_URL_4: ${{ github.event.inputs.target_url4 || 'https://uplcm.com/4/12490681?utm_source=youtube&utm_medium=video_description' }}
+          TARGET_URL_5: ${{ github.event.inputs.target_url5 || 'https://uplcm.com/4/12490683?utm_source=youtube&utm_medium=video_description' }}
+          TARGET_URL_6: ${{ github.event.inputs.target_url6 || 'https://uplcm.com/4/12490684?utm_source=youtube&utm_medium=video_description' }}
+          TARGET_URL_7: ${{ github.event.inputs.target_url7 || 'https://uplcm.com/4/12490685?utm_source=youtube&utm_medium=video_description' }}
+          TARGET_URL_8: ${{ github.event.inputs.target_url8 || 'https://uplcm.com/4/12490686?utm_source=youtube&utm_medium=video_description' }}
+          TARGET_URL_9: ${{ github.event.inputs.target_url9 || '' }}
+          TARGET_URL_10: ${{ github.event.inputs.target_url10 || '' }}
+          PROXY_HOST: unmetered.residential.proxyrack.net
+          PROXY_USER: ${{ secrets.PROXY_USER }}
+          PROXY_KEY: ${{ secrets.PROXY_KEY }}
+          REGION_MODE: ${{ github.event.inputs.countries || 'list' }}
+          COUNTRY: ${{ github.event.inputs.country || 'us' }}
+          COUNTRIES: ${{ github.event.inputs.countries_list || 'ad,ae,af,ag,ai,al,am,ao,ar,at,au,aw,az,ba,bb,bd,be,bf,bg,bh,bi,bj,bn,bo,br,bt,bw,by,bz,ca,cd,cg,ch,ci,ck,cl,cm,cn,co,cr,cu,cv,cw,cy,cz,de,dj,dk,do,dz,ec,ee,eg,es,et,fi,fj,fr,ga,gb,gd,ge,gh,gi,gl,gm,gn,gp,gq,gr,gt,gu,gy,hk,hn,hr,ht,hu,id,ie,im,in,iq,ir,is,it,je,jm,jo,ke,kg,kh,ki,kn,kr,kw,ky,kz,la,lb,lc,lk,lr,ls,lt,lu,lv,ly,ma,mc,md,me,mg,mk,ml,mm,mn,mo,mq,mr,ms,mt,mu,mv,mx,my,mz,na,nc,ne,ng,ni,nl,no,np,nr,nz,om,pa,pe,ph,pk,pl,pm,pr,ps,pt,pw,py,qa,re,ro,rs,ru,rw,sa,sc,se,sg,si,sk,sl,sm,sn,so,sr,ss,st,sv,sy,sz,tc,tg,th,tj,tn,to,tr,tt,tw,tz,ua,us,uy,uz,vc,ve,vg,vi,vn,xk,ye,za,zm,zw' }}
+          BROWSERS: "chrome,edge,firefox,opera"
+          DEVICE: ${{ matrix.device }}
+          DEVICE_BRAND: ${{ github.event.inputs.device_brand || '' }}
+          RANDOM_CLICK: ${{ github.event.inputs.clicks && matrix.clicker == '1' && 'yes' || 'off' }}
+          AD_CLICK: ${{ github.event.inputs.ad_click || 'off' }}
+          TASK_COUNT: "1"
+          TWOCAPTCHA_KEY: ${{ secrets.TWOCAPTCHA_KEY }}
+          JOB_IPHONE: ${{ github.event.inputs.iphone || '' }}
+          JOB_ANDROID: ${{ github.event.inputs.android || '' }}
+          JOB_DESKTOP: ${{ github.event.inputs.desktop || '' }}
+          IS_CLICKER: ${{ matrix.clicker }}
+          JOB_INDEX: ${{ matrix.id }}
+          JOB_ID: build-${{ matrix.id }}
+          GITHUB_REPO: ${{ github.event.repository.name }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_NUMBER: ${{ github.run_number }}
+          SESSION_MIN: "60"
+          SESSION_MAX: "120"
+          START_DELAY_MAX: "20"
+          SCREENSHOT_INTERVAL: "3"
+        run: python src/main.py
+
+      - name: Upload artifacts (videos, images)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: run-${{ matrix.id }}
+          path: output/
+          retention-days: 7
+
+      - name: Release IP connection (after browser closed)
+        if: always()
+        env:
+          PROXY_HOST: unmetered.residential.proxyrack.net
+          PROXY_USER: ${{ secrets.PROXY_USER }}
+          PROXY_KEY: ${{ secrets.PROXY_KEY }}
+        shell: python
+        run: |
+          import json, os, time
+          import requests
+          try:
+              info = json.load(open("output/port.txt"))
+              url = "http://{}:{}@{}:{}".format(
+                  info["username"], os.environ["PROXY_KEY"],
+                  os.environ["PROXY_HOST"], info["port"])
+              proxies = {"http": url, "https": url}
+              try:
+                  requests.get("http://api.proxyrack.net/release", proxies=proxies, timeout=30)
+                  print("IP connection released")
+              except Exception:
+                  print("release failed, retrying in 3 seconds...")
+                  time.sleep(3)
+                  requests.get("http://api.proxyrack.net/release", proxies=proxies, timeout=30)
+                  print("IP connection released (retry)")
+          except Exception as exc:
+              print("release skipped:", exc)
+
+      - name: Runner alive timer
+        if: always()
+        env:
+          WAIT_MINUTES: ${{ github.event.inputs.wait_minutes || '30' }}
+        shell: pwsh
+        run: |
+          $mins = 0
+          try { $mins = [int]($env:WAIT_MINUTES) } catch { }
+          if ($mins -gt 0) {
+            Write-Host "Runner alive for $mins minutes (IP released, keeping runner warm)..."
+            Start-Sleep -Seconds ($mins * 60)
+            Write-Host "Timer done"
+          } else {
+            Write-Host "Timer skipped"
+          }
