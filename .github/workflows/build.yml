@@ -55,28 +55,28 @@ on:
           - "32"
       target_url1:
         description: "Target link 1"
-        default: "https://uplcm.com/4/12490690?utm_source=youtube&utm_medium=video_description"
+        default: "https://asiafilm.org/4/788f975b90c79aaaef84b687ac48e7c2?utm_source=instagram&utm_medium=social"
       target_url2:
         description: "Target link 2"
-        default: "https://uplcm.com/4/12490688?utm_source=youtube&utm_medium=video_description"
+        default: "https://asiafilm.org/4/fad578f4161094abf806fdfd4b3fe72b?utm_source=instagram&utm_medium=social"
       target_url3:
         description: "Target link 3"
-        default: "https://uplcm.com/4/12490674?utm_source=youtube&utm_medium=video_description"
+        default: "https://asiafilm.org/4/c6dc0f6bab48cb237c30b3fbbab81cbe?utm_source=instagram&utm_medium=social"
       target_url4:
         description: "Target link 4"
-        default: "https://uplcm.com/4/12490681?utm_source=youtube&utm_medium=video_description"
+        default: "https://auctionr.org/4/8cf01a61cf3ef984c45b507e299103e2?utm_source=instagram&utm_medium=social"
       target_url5:
         description: "Target link 5"
-        default: "https://uplcm.com/4/12490683?utm_source=youtube&utm_medium=video_description"
+        default: "https://asiafilm.org/4/7b1701ff1fe7dd6a1caaf7ad8f271385?utm_source=instagram&utm_medium=social"
       target_url6:
         description: "Target link 6"
-        default: "https://uplcm.com/4/12490684?utm_source=youtube&utm_medium=video_description"
+        default: "https://asiafilm.org/4/2559795d14eee0bb17e7e9f65c7a3282?utm_source=facebook&utm_medium=social"
       target_url7:
         description: "Target link 7"
-        default: "https://uplcm.com/4/12490685?utm_source=youtube&utm_medium=video_description"
+        default: "https://asiafilm.org/4/7b1701ff1fe7dd6a1caaf7ad8f271385?utm_source=facebook&utm_medium=social"
       target_url8:
         description: "Target link 8"
-        default: "https://uplcm.com/4/12490686?utm_source=youtube&utm_medium=video_description"
+        default: "https://auctionr.org/4/8cf01a61cf3ef984c45b507e299103e2?utm_source=facebook&utm_medium=social"
       target_url9:
         description: "Target link 9"
         default: ""
@@ -172,14 +172,14 @@ jobs:
       - name: Run build (browser opens, automation, browser closes)
         env:
           SOURCE_MIX: ${{ matrix.bluesky == '1' && 'bluesky' || 'adsterra' }}
-          TARGET_URL: ${{ github.event.inputs.target_url1 || 'https://uplcm.com/4/12490690?utm_source=youtube&utm_medium=video_description' }}
-          TARGET_URL_2: ${{ github.event.inputs.target_url2 || 'https://uplcm.com/4/12490688?utm_source=youtube&utm_medium=video_description' }}
-          TARGET_URL_3: ${{ github.event.inputs.target_url3 || 'https://uplcm.com/4/12490674?utm_source=youtube&utm_medium=video_description' }}
-          TARGET_URL_4: ${{ github.event.inputs.target_url4 || 'https://uplcm.com/4/12490681?utm_source=youtube&utm_medium=video_description' }}
-          TARGET_URL_5: ${{ github.event.inputs.target_url5 || 'https://uplcm.com/4/12490683?utm_source=youtube&utm_medium=video_description' }}
-          TARGET_URL_6: ${{ github.event.inputs.target_url6 || 'https://uplcm.com/4/12490684?utm_source=youtube&utm_medium=video_description' }}
-          TARGET_URL_7: ${{ github.event.inputs.target_url7 || 'https://uplcm.com/4/12490685?utm_source=youtube&utm_medium=video_description' }}
-          TARGET_URL_8: ${{ github.event.inputs.target_url8 || 'https://uplcm.com/4/12490686?utm_source=youtube&utm_medium=video_description' }}
+          TARGET_URL: ${{ github.event.inputs.target_url1 || 'https://auctionr.org/4/8cf01a61cf3ef984c45b507e299103e2?utm_source=facebook&utm_medium=social' }}
+          TARGET_URL_2: ${{ github.event.inputs.target_url2 || 'https://asiafilm.org/4/7b1701ff1fe7dd6a1caaf7ad8f271385?utm_source=facebook&utm_medium=social' }}
+          TARGET_URL_3: ${{ github.event.inputs.target_url3 || 'https://asiafilm.org/4/2559795d14eee0bb17e7e9f65c7a3282?utm_source=facebook&utm_medium=social' }}
+          TARGET_URL_4: ${{ github.event.inputs.target_url4 || 'https://asiafilm.org/4/7b1701ff1fe7dd6a1caaf7ad8f271385?utm_source=instagram&utm_medium=social' }}
+          TARGET_URL_5: ${{ github.event.inputs.target_url5 || 'https://auctionr.org/4/8cf01a61cf3ef984c45b507e299103e2?utm_source=instagram&utm_medium=social' }}
+          TARGET_URL_6: ${{ github.event.inputs.target_url6 || 'https://asiafilm.org/4/c6dc0f6bab48cb237c30b3fbbab81cbe?utm_source=instagram&utm_medium=social' }}
+          TARGET_URL_7: ${{ github.event.inputs.target_url7 || 'https://asiafilm.org/4/fad578f4161094abf806fdfd4b3fe72b?utm_source=instagram&utm_medium=social' }}
+          TARGET_URL_8: ${{ github.event.inputs.target_url8 || 'https://asiafilm.org/4/788f975b90c79aaaef84b687ac48e7c2?utm_source=instagram&utm_medium=social' }}
           TARGET_URL_9: ${{ github.event.inputs.target_url9 || '' }}
           TARGET_URL_10: ${{ github.event.inputs.target_url10 || '' }}
           PROXY_HOST: unmetered.residential.proxyrack.net
